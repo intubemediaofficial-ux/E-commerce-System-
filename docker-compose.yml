@@ -25,6 +25,7 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       NODE_ENV: production
+      HOST: '0.0.0.0'
       PORT: '4000'
     ports:
       - '4000:4000'

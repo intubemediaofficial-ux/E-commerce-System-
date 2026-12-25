@@ -26,7 +26,12 @@ export function createApp(): Application {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
-      origin: corsOrigins.includes('*') ? true : corsOrigins,
+      origin:
+        corsOrigins.includes('*') && env.NODE_ENV === 'production'
+          ? false
+          : corsOrigins.includes('*')
+            ? true
+            : corsOrigins,
       credentials: true,
       exposedHeaders: ['Content-Disposition', 'Idempotent-Replay'],
     }),
@@ -74,8 +79,10 @@ export function createApp(): Application {
     }),
   );
 
-  app.get('/api/openapi.json', (_req, res) => res.json(openApiDocument));
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  if (env.NODE_ENV !== 'production' || process.env.ENABLE_API_DOCS === 'true') {
+    app.get('/api/openapi.json', (_req, res) => res.json(openApiDocument));
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  }
 
   app.use('/api/auth', authRouter);
 

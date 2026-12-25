@@ -16,6 +16,25 @@ const EXTENSIONS: Record<string, string> = {
   'image/gif': '.gif',
 };
 
+function hasValidImageSignature(buf: Buffer, mime: string): boolean {
+  if (buf.length < 12) return false;
+  if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (mime === 'image/png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mime === 'image/gif') {
+    const hdr = buf.subarray(0, 6).toString('ascii');
+    return hdr === 'GIF87a' || hdr === 'GIF89a';
+  }
+  return false;
+}
+
 /**
  * Images are stored on the local disk under `UPLOAD_DIR` and served read-only
  * from `/uploads`. Product records keep the returned relative path so the
@@ -37,8 +56,8 @@ router.post(
     if (!file) throw badRequest('VALIDATION_ERROR', 'An image file is required.');
 
     const extension = EXTENSIONS[file.mimetype];
-    if (!extension) {
-      throw badRequest('VALIDATION_ERROR', 'Only JPEG, PNG, WebP and GIF images are supported.');
+    if (!extension || !hasValidImageSignature(file.buffer, file.mimetype)) {
+      throw badRequest('VALIDATION_ERROR', 'Only valid JPEG, PNG, WebP and GIF images are supported.');
     }
 
     const now = new Date();

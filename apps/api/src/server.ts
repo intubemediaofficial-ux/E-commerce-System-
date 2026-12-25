@@ -4,8 +4,9 @@ import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 
 const app = createApp();
-const server = app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT, env: env.NODE_ENV }, 'API listening');
+const host = process.env.HOST || '127.0.0.1';
+const server = app.listen(env.PORT, host, () => {
+  logger.info({ host, port: env.PORT, env: env.NODE_ENV }, 'API listening');
 });
 
 const shutdown = async (signal: string): Promise<void> => {
